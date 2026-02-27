@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>慧心悦·约课系统</title>
+    <!-- 引入Tailwind CSS（保持原设计样式） -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Lucide图标（替代原React图标库） -->
+    <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.js"></script>
+    <!-- 自定义配置（保持原设计的颜色和动画） -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        teal: {
+                            50: '#F0FDFA',
+                            100: '#CCFBF1',
+                            500: '#14B8A6',
+                            600: '#0D9488',
+                            700: '#0F766E',
+                            800: '#115E59',
+                            900: '#134E4A',
+                        },
+                        red: {
+                            50: '#FEF2F2',
+                            100: '#FEE2E2',
+                            400: '#F87171',
+                            500: '#EF4444',
+                        },
+                        gray: {
+                            50: '#F9FAFB',
+                            100: '#F3F4F6',
+                            300: '#D1D5DB',
+                            400: '#9CA3AF',
+                            500: '#6B7280',
+                            700: '#374151',
+                            800: '#1F2937',
+                        }
+                    },
+                    animation: {
+                        'spin': 'spin 1s linear infinite',
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-in-from-bottom-2': 'slideInFromBottom 0.5s ease-in-out',
+                        'slide-in-from-right-4': 'slideInFromRight 0.3s ease-in-out',
+                        'zoom-in-95': 'zoomIn 0.3s ease-in-out',
+                        'scale-95': 'scale(0.95)',
+                        'scale-100': 'scale(1)',
+                    },
+                    keyframes: {
+                        spin: {
+                            '0%': { transform: 'rotate(0deg)' },
+                            '100%': { transform: 'rotate(360deg)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideInFromBottom: {
+                            '0%': { transform: 'translateY(8px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        slideInFromRight: {
+                            '0%': { transform: 'translateX(16px)', opacity: '0' },
+                            '100%': { transform: 'translateX(0)', opacity: '1' },
+                        },
+                        zoomIn: {
+                            '0%': { transform: 'scale(0.95)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .animate-in {
+                animation-duration: 0.5s;
+                animation-fill-mode: both;
+            }
+            .backdrop-blur-md {
+                backdrop-filter: blur(12px);
+            }
+            .backdrop-blur-xl {
+                backdrop-filter: blur(24px);
+            }
+            .backdrop-blur-sm {
+                backdrop-filter: blur(4px);
+            }
+            .transition-all {
+                transition: all 0.3s ease;
+            }
+            .transition {
+                transition: all 0.2s ease;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#F7F9F8] pb-24 font-sans">
+    <!-- 加载状态 -->
+    <div id="loading-screen" class="h-screen flex flex-col items-center justify-center bg-white z-50 fixed inset-0">
+        <i id="loader-icon" class="animate-spin text-teal-600 mb-4" style="font-size: 40px;"></i>
+        <p class="text-gray-500 font-medium">慧心悦课程系统加载中...</p>
+    </div>
+
+    <!-- 顶部导航 -->
+    <header class="bg-white/90 backdrop-blur-md sticky top-0 z-40 px-4 py-4 border-b border-teal-50 hidden" id="main-header">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="bg-teal-600 p-2 rounded-xl text-white shadow-lg shadow-teal-100">
+                    <i data-lucide="calendar" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-teal-900 text-lg tracking-tight">慧心悦·约课</span>
+            </div>
+            <div class="bg-gray-100 p-1 rounded-full flex text-[10px] font-bold">
+                <button id="btn-student-role" class="px-4 py-1.5 rounded-full transition bg-white text-teal-600 shadow-sm">学员端</button>
+                <button id="btn-admin-role" class="px-4 py-1.5 rounded-full transition text-gray-400">管理员</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-6 hidden" id="main-content">
+        <!-- 1. 课表展示区域 -->
+        <div id="tab-schedule" class="space-y-6">
+            <div class="flex justify-between items-end">
+                <div>
+                    <h2 class="text-2xl font-black text-gray-800">寒假课程表</h2>
+                    <p class="text-teal-600 text-xs font-medium mt-1">HUI XIN YUE YOGA SPACE</p>
+                </div>
+                <button id="btn-add-class" class="bg-teal-600 text-white px-4 py-2 rounded-xl flex items-center gap-1 text-sm font-bold active:scale-95 transition hidden">
+                    <i data-lucide="plus" class="w-4 h-4"></i> 新增排课
+                </button>
+            </div>
+
+            <div id="schedule-container"></div>
+            
+            <!-- 新增：私教会员课宣传区域 -->
+            <div class="mt-12 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div class="bg-gradient-to-r from-teal-600 to-teal-800 rounded-3xl p-8 text-white shadow-xl">
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div class="flex-1">
+                            <h3 class="text-2xl font-black mb-3">✨ 私教会员专属课程 ✨</h3>
+                            <p class="text-teal-100 mb-4">一对一定制训练方案，专业导师全程指导，解锁更多专属权益</p>
+                            <ul class="space-y-2 mb-6">
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-teal-100"></i>
+                                    <span class="text-sm">个性化训练计划，针对性提升</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-teal-100"></i>
+                                    <span class="text-sm">优先预约权，热门课程不排队</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-teal-100"></i>
+                                    <span class="text-sm">会员专属福利，定期主题活动</span>
+                                </li>
+                            </ul>
+                            <button class="bg-white text-teal-700 px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-teal-50 transition">
+                                咨询会员详情
+                            </button>
+                        </div>
+                        <div class="w-full md:w-40 h-40 bg-white/10 rounded-2xl flex items-center justify-center backdrop-blur-sm">
+                            <i data-lucide="diamond" class="w-20 h-20 text-white opacity-80"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 在线约课区域 -->
+        <div id="tab-book" class="space-y-4 hidden">
+            <h2 class="text-2xl font-black text-gray-800 mb-6">快速预约课程</h2>
+            <div id="booking-list" class="grid gap-3"></div>
+        </div>
+
+        <!-- 3. 预约查询区域 -->
+        <div id="tab-records" class="space-y-4 hidden">
+            <h2 class="text-2xl font-black text-gray-800 mb-6">预约记录查询</h2>
+            
+            <div class="relative mb-6">
+                <input 
+                    id="search-input"
+                    class="w-full bg-white border border-teal-50 px-10 py-4 rounded-2xl outline-none focus:ring-2 focus:ring-teal-500 transition shadow-sm"
+                    placeholder="输入您的姓名查询记录..."
+                />
+                <i data-lucide="search" class="absolute left-4 top-4.5 text-gray-300 w-4.5 h-4.5"></i>
+                <button id="clear-search" class="absolute right-4 top-4.5 text-gray-300 hover:text-gray-500 hidden">
+                    <i data-lucide="x" class="w-4.5 h-4.5"></i>
+                </button>
+            </div>
+
+            <div id="records-list" class="space-y-3"></div>
+        </div>
+    </main>
+
+    <!-- 底部导航 -->
+    <nav id="bottom-nav" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[92%] max-w-sm bg-white/80 backdrop-blur-xl border border-white/50 shadow-2xl rounded-[2.5rem] p-2 flex justify-around z-50 hidden">
+        <button id="nav-schedule" class="flex flex-col items-center px-6 py-2 rounded-3xl transition-all duration-300 bg-teal-600 text-white shadow-lg">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold mt-1">课表</span>
+        </button>
+        <button id="nav-book" class="flex flex-col items-center px-6 py-2 rounded-3xl transition-all duration-300 text-gray-400 hover:text-teal-600">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold mt-1">约课</span>
+        </button>
+        <button id="nav-records" class="flex flex-col items-center px-6 py-2 rounded-3xl transition-all duration-300 text-gray-400 hover:text-teal-600">
+            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold mt-1">查询</span>
+        </button>
+    </nav>
+
+    <!-- 预约填写弹窗 -->
+    <div id="booking-modal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-[2.5rem] w-full max-w-sm p-8 shadow-2xl animate-zoom-in-95">
+            <h3 class="text-xl font-black text-gray-800 mb-6 text-center">完善预约信息</h3>
+            <div class="bg-teal-50 p-5 rounded-2xl mb-6 border border-teal-100/50" id="booking-modal-class-info"></div>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 ml-1 mb-1 block uppercase">姓名 *</label>
+                    <input id="stu-name-input" class="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 outline-none focus:ring-2 focus:ring-teal-500 font-bold text-gray-700" placeholder="请输入您的姓名" />
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 ml-1 mb-1 block uppercase">联系电话</label>
+                    <input id="stu-phone-input" class="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 outline-none focus:ring-2 focus:ring-teal-500 font-bold text-gray-700" placeholder="方便接收课前提醒" />
+                </div>
+                <div class="flex gap-3 pt-6">
+                    <button id="cancel-booking-modal" class="flex-1 py-4 bg-gray-100 text-gray-500 rounded-2xl font-black text-sm">取消</button>
+                    <button id="confirm-booking" class="flex-1 py-4 bg-teal-600 text-white rounded-2xl font-black text-sm shadow-xl shadow-teal-100 active:scale-95 transition">
+                        确认提交
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员课程编辑弹窗 -->
+    <div id="class-modal" class="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6">
+            <h3 id="class-modal-title" class="text-xl font-bold mb-5 text-gray-800">新增排课</h3>
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="adm-day-select" className="p-3 bg-gray-50 rounded-xl border-none outline-none font-bold text-gray-700">
+                        <option>周一</option>
+                        <option>周二</option>
+                        <option>周三</option>
+                        <option>周四</option>
+                        <option>周五</option>
+                        <option>周六</option>
+                        <option>周日</option>
+                    </select>
+                    <input id="adm-cap-input" type="number" value="8" class="p-3 bg-gray-50 rounded-xl border-none outline-none font-bold" placeholder="人数上限" />
+                </div>
+                <input id="adm-time-input" class="w-full p-3 bg-gray-50 rounded-xl border-none outline-none font-bold" placeholder="课程时间 (如 08:30-09:30)" />
+                <input id="adm-name-input" class="w-full p-3 bg-gray-50 rounded-xl border-none outline-none font-bold" placeholder="课程名称" />
+                <div class="flex gap-2 mt-6">
+                    <button id="cancel-class-modal" class="flex-1 py-3 bg-gray-50 text-gray-400 rounded-xl font-bold">返回</button>
+                    <button id="save-class" class="flex-1 py-3 bg-teal-600 text-white rounded-xl font-bold">
+                        发布
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增：管理员密码验证弹窗 -->
+    <div id="admin-password-modal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-8 shadow-2xl animate-zoom-in-95">
+            <h3 class="text-xl font-black text-gray-800 mb-6 text-center">管理员身份验证</h3>
+            <div class="space-y-6">
+                <div>
+                    <label class="text-[10px] font-bold text-gray-400 ml-1 mb-1 block uppercase">管理员密码 *</label>
+                    <input id="admin-password-input" type="password" class="w-full bg-gray-50 border-none rounded-2xl px-5 py-4 outline-none focus:ring-2 focus:ring-teal-500 font-bold text-gray-700" placeholder="请输入管理员密码" />
+                    <p id="password-error" class="text-red-500 text-xs mt-2 hidden">密码错误，请重新输入</p>
+                </div>
+                <div class="flex gap-3">
+                    <button id="cancel-password-modal" class="flex-1 py-4 bg-gray-100 text-gray-500 rounded-2xl font-black text-sm">取消</button>
+                    <button id="confirm-password" class="flex-1 py-4 bg-teal-600 text-white rounded-2xl font-black text-sm shadow-xl shadow-teal-100 active:scale-95 transition">
+                        验证身份
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 全局状态管理（替代React useState） ---
+        let state = {
+            role: 'student', // student / admin
+            activeTab: 'schedule', // schedule / book / records
+            schedule: [],
+            bookings: [],
+            loading: true,
+            searchTerm: '',
+            // 弹窗状态
+            isBookingModalOpen: false,
+            isClassModalOpen: false,
+            isAdminPasswordModalOpen: false, // 新增：管理员密码弹窗状态
+            selectedClassToBook: null,
+            editingClass: null,
+            // 新增：记录上次重置时间，避免重复重置
+            lastResetDate: localStorage.getItem('HuiXinYue_LastResetDate') || ''
+        };
+
+        // --- 常量配置 ---
+        const APP_STORAGE_KEY = 'HuiXinYue_Yoga_Data_v2';
+        const ADMIN_PASSWORD = '7878119'; // 管理员密码
+        const DEFAULT_CLASSES = [
+            { id: '1', day: '周一', time: '08:30-09:30', name: '大器械/马甲线', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '2', day: '周一', time: '17:10-18:10', name: '大器械/臀腿训练', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '3', day: '周一', time: '18:15-19:15', name: '瑜伽/哈他瑜伽', instructor: '主理人', capacity: 12, bookedCount: 0 },
+            { id: '4', day: '周二', time: '08:30-09:30', name: '大器械/腿部训练', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '5', day: '周二', time: '09:40-10:40', name: '大器械/纤细手臂', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '6', day: '周二', time: '17:10-18:10', name: '大器械/少女背', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '7', day: '周二', time: '18:15-19:15', name: '大器械/核心力量', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '8', day: '周三', time: '08:30-09:30', name: '大器械/一字肩', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '9', day: '周三', time: '09:40-10:40', name: '瑜伽/肩颈理疗', instructor: '主理人', capacity: 12, bookedCount: 0 },
+            { id: '10', day: '周三', time: '17:10-18:10', name: '大器械/综合塑型', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '11', day: '周三', time: '18:15-19:15', name: '大器械/漫画腿', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '12', day: '周四', time: '08:30-09:30', name: '大器械/翘臀美腿', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '13', day: '周四', time: '09:40-10:40', name: '大器械/综合塑型', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '14', day: '周四', time: '17:10-18:10', name: '大器械/假胯宽', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '15', day: '周四', time: '18:15-19:15', name: '大器械/全身塑型', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '16', day: '周五', time: '08:30-09:30', name: '瑜伽/哈他瑜伽', instructor: '主理人', capacity: 12, bookedCount: 0 },
+            { id: '17', day: '周五', time: '17:10-18:10', name: '大器械/腰腹塑型', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '18', day: '周五', time: '18:15-19:15', name: '大器械/蜜桃臀', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '19', day: '周六', time: '08:30-09:30', name: '大器械/全身塑型', instructor: '主理人', capacity: 8, bookedCount: 0 },
+            { id: '20', day: '周六', time: '09:40-10:40', name: '大器械/腰腹塑型', instructor: '主理人', capacity: 8, bookedCount: 0 },
+        ];
+
+        // --- DOM元素获取 ---
+        const elements = {
+            loadingScreen: document.getElementById('loading-screen'),
+            mainHeader: document.getElementById('main-header'),
+            mainContent: document.getElementById('main-content'),
+            bottomNav: document.getElementById('bottom-nav'),
+            // 角色切换
+            btnStudentRole: document.getElementById('btn-student-role'),
+            btnAdminRole: document.getElementById('btn-admin-role'),
+            // 标签页
+            tabSchedule: document.getElementById('tab-schedule'),
+            tabBook: document.getElementById('tab-book'),
+            tabRecords: document.getElementById('tab-records'),
+            // 导航按钮
+            navSchedule: document.getElementById('nav-schedule'),
+            navBook: document.getElementById('nav-book'),
+            navRecords: document.getElementById('nav-records'),
+            // 课表相关
+            btnAddClass: document.getElementById('btn-add-class'),
+            scheduleContainer: document.getElementById('schedule-container'),
+            // 约课相关
+            bookingList: document.getElementById('booking-list'),
+            // 记录查询
+            searchInput: document.getElementById('search-input'),
+            clearSearch: document.getElementById('clear-search'),
+            recordsList: document.getElementById('records-list'),
+            // 预约弹窗
+            bookingModal: document.getElementById('booking-modal'),
+            bookingModalClassInfo: document.getElementById('booking-modal-class-info'),
+            stuNameInput: document.getElementById('stu-name-input'),
+            stuPhoneInput: document.getElementById('stu-phone-input'),
+            cancelBookingModal: document.getElementById('cancel-booking-modal'),
+            confirmBooking: document.getElementById('confirm-booking'),
+            // 课程编辑弹窗
+            classModal: document.getElementById('class-modal'),
+            classModalTitle: document.getElementById('class-modal-title'),
+            admDaySelect: document.getElementById('adm-day-select'),
+            admCapInput: document.getElementById('adm-cap-input'),
+            admTimeInput: document.getElementById('adm-time-input'),
+            admNameInput: document.getElementById('adm-name-input'),
+            cancelClassModal: document.getElementById('cancel-class-modal'),
+            saveClass: document.getElementById('save-class'),
+            // 加载图标
+            loaderIcon: document.getElementById('loader-icon'),
+            // 新增：管理员密码弹窗相关
+            adminPasswordModal: document.getElementById('admin-password-modal'),
+            adminPasswordInput: document.getElementById('admin-password-input'),
+            passwordError: document.getElementById('password-error'),
+            cancelPasswordModal: document.getElementById('cancel-password-modal'),
+            confirmPassword: document.getElementById('confirm-password')
+        };
+
+        // --- 初始化函数 ---
+        function init() {
+            // 初始化Lucide图标
+            lucide.createIcons();
+            
+            // 加载数据
+            loadData();
+            
+            // 绑定事件监听
+            bindEvents();
+            
+            // 初始化UI
+            updateUI();
+            
+            // 新增：启动每周日自动重置课表的检查
+            startWeeklyResetChecker();
+            
+            // 新增：页面加载时检查是否需要重置课表
+            checkAndResetSchedule();
+        }
+
+        // --- 数据处理函数 ---
+        function loadData() {
+            // 模拟加载延迟
+            setTimeout(() => {
+                const savedData = localStorage.getItem(APP_STORAGE_KEY);
+                if (savedData) {
+                    const parsed = JSON.parse(savedData);
+                    state.schedule = parsed.schedule || DEFAULT_CLASSES;
+                    state.bookings = parsed.bookings || [];
+                } else {
+                    state.schedule = DEFAULT_CLASSES;
+                    state.bookings = [];
+                }
+                state.loading = false;
+                updateUI();
+            }, 800);
+        }
+
+        function saveData() {
+            if (!state.loading) {
+                const dataToSave = { 
+                    schedule: state.schedule, 
+                    bookings: state.bookings 
+                };
+                localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(dataToSave));
+                // 保存最后重置日期
+                localStorage.setItem('HuiXinYue_LastResetDate', state.lastResetDate);
+            }
+        }
+
+        // --- 新增：每周日自动重置课表相关函数 ---
+        function checkAndResetSchedule() {
+            const now = new Date();
+            const today = now.getDay(); // 0=周日, 1=周一, ..., 6=周六
+            const currentDateStr = now.toISOString().split('T')[0]; // YYYY-MM-DD
+            
+            // 如果今天是周日，并且还没有重置过
+            if (today === 0 && state.lastResetDate !== currentDateStr) {
+                resetScheduleBookedCount();
+                state.lastResetDate = currentDateStr;
+                saveData();
+                alert('课表已自动更新，开始接受下一周的课程预约！');
+            }
+        }
+
+        function resetScheduleBookedCount() {
+            // 重置所有课程的已预约人数为0
+            state.schedule = state.schedule.map(c => ({
+                ...c,
+                bookedCount: 0
+            }));
+            updateUI();
+        }
+
+        function startWeeklyResetChecker() {
+            // 每分钟检查一次时间
+            setInterval(() => {
+                checkAndResetSchedule();
+            }, 60000); // 60秒检查一次
+        }
+
+        // --- UI更新函数 ---
+        function updateUI() {
+            // 处理加载状态
+            if (state.loading) {
+                elements.loadingScreen.classList.remove('hidden');
+                elements.mainHeader.classList.add('hidden');
+                elements.mainContent.classList.add('hidden');
+                elements.bottomNav.classList.add('hidden');
+                return;
+            }
+
+            // 隐藏加载屏，显示主内容
+            elements.loadingScreen.classList.add('hidden');
+            elements.mainHeader.classList.remove('hidden');
+            elements.mainContent.classList.remove('hidden');
+            elements.bottomNav.classList.remove('hidden');
+
+            // 更新角色样式
+            updateRoleUI();
+            
+            // 更新标签页显示
+            updateTabUI();
+            
+            // 根据当前标签页渲染内容
+            if (state.activeTab === 'schedule') {
+                renderSchedule();
+            } else if (state.activeTab === 'book') {
+                renderBookingList();
+            } else if (state.activeTab === 'records') {
+                renderRecordsList();
+            }
+
+            // 更新搜索框状态
+            updateSearchUI();
+
+            // 更新弹窗状态
+            updateModalUI();
+
+            // 保存数据到本地
+            saveData();
+        }
+
+        function updateRoleUI() {
+            // 更新角色按钮样式
+            if (state.role === 'student') {
+                elements.btnStudentRole.classList.add('bg-white', 'text-teal-600', 'shadow-sm');
+                elements.btnStudentRole.classList.remove('text-gray-400');
+                elements.btnAdminRole.classList.add('text-gray-400');
+                elements.btnAdminRole.classList.remove('bg-white', 'text-teal-600', 'shadow-sm');
+                elements.btnAddClass.classList.add('hidden'); // 隐藏新增课程按钮
+                elements.searchInput.placeholder = "输入您的姓名查询记录...";
+            } else {
+                elements.btnAdminRole.classList.add('bg-white', 'text-teal-600', 'shadow-sm');
+                elements.btnAdminRole.classList.remove('text-gray-400');
+                elements.btnStudentRole.classList.add('text-gray-400');
+                elements.btnStudentRole.classList.remove('bg-white', 'text-teal-600', 'shadow-sm');
+                elements.btnAddClass.classList.remove('hidden'); // 显示新增课程按钮
+                elements.searchInput.placeholder = "输入学员姓名搜索...";
+            }
+        }
+
+        function updateTabUI() {
+            // 隐藏所有标签页
+            elements.tabSchedule.classList.add('hidden');
+            elements.tabBook.classList.add('hidden');
+            elements.tabRecords.classList.add('hidden');
+            
+            // 重置导航按钮样式
+            elements.navSchedule.classList.remove('bg-teal-600', 'text-white', 'shadow-lg');
+            elements.navSchedule.classList.add('text-gray-400', 'hover:text-teal-600');
+            elements.navBook.classList.remove('bg-teal-600', 'text-white', 'shadow-lg');
+            elements.navBook.classList.add('text-gray-400', 'hover:text-teal-600');
+            elements.navRecords.classList.remove('bg-teal-600', 'text-white', 'shadow-lg');
+            elements.navRecords.classList.add('text-gray-400', 'hover:text-teal-600');
+            
+            // 显示当前标签页
+            if (state.activeTab === 'schedule') {
+                elements.tabSchedule.classList.remove('hidden');
+                elements.navSchedule.classList.add('bg-teal-600', 'text-white', 'shadow-lg');
+                elements.navSchedule.classList.remove('text-gray-400', 'hover:text-teal-600');
+            } else if (state.activeTab === 'book') {
+                elements.tabBook.classList.remove('hidden');
+                elements.navBook.classList.add('bg-teal-600', 'text-white', 'shadow-lg');
+                elements.navBook.classList.remove('text-gray-400', 'hover:text-teal-600');
+            } else if (state.activeTab === 'records') {
+                elements.tabRecords.classList.remove('hidden');
+                elements.navRecords.classList.add('bg-teal-600', 'text-white', 'shadow-lg');
+                elements.navRecords.classList.remove('text-gray-400', 'hover:text-teal-600');
+            }
+        }
+
+        function updateSearchUI() {
+            // 显示/隐藏清除搜索按钮
+            if (state.searchTerm) {
+                elements.clearSearch.classList.remove('hidden');
+            } else {
+                elements.clearSearch.classList.add('hidden');
+            }
+            // 更新搜索框值
+            elements.searchInput.value = state.searchTerm;
+        }
+
+        function updateModalUI() {
+            // 预约弹窗
+            if (state.isBookingModalOpen) {
+                elements.bookingModal.classList.remove('hidden');
+                // 填充课程信息
+                if (state.selectedClassToBook) {
+                    elements.bookingModalClassInfo.innerHTML = `
+                        <p class="text-teal-900 font-black">${state.selectedClassToBook.name}</p>
+                        <p class="text-teal-600 text-xs font-bold mt-1 tracking-widest">${state.selectedClassToBook.day} ${state.selectedClassToBook.time}</p>
+                    `;
+                }
+                // 清空输入框
+                elements.stuNameInput.value = '';
+                elements.stuPhoneInput.value = '';
+            } else {
+                elements.bookingModal.classList.add('hidden');
+            }
+
+            // 课程编辑弹窗
+            if (state.isClassModalOpen) {
+                elements.classModal.classList.remove('hidden');
+                // 更新标题
+                elements.classModalTitle.textContent = state.editingClass ? '修改排课' : '新增排课';
+                // 填充编辑数据
+                if (state.editingClass) {
+                    elements.admDaySelect.value = state.editingClass.day;
+                    elements.admCapInput.value = state.editingClass.capacity;
+                    elements.admTimeInput.value = state.editingClass.time;
+                    elements.admNameInput.value = state.editingClass.name;
+                } else {
+                    elements.admDaySelect.value = '周一';
+                    elements.admCapInput.value = '8';
+                    elements.admTimeInput.value = '';
+                    elements.admNameInput.value = '';
+                }
+            } else {
+                elements.classModal.classList.add('hidden');
+            }
+
+            // 新增：管理员密码弹窗
+            if (state.isAdminPasswordModalOpen) {
+                elements.adminPasswordModal.classList.remove('hidden');
+                elements.adminPasswordInput.value = '';
+                elements.passwordError.classList.add('hidden');
+            } else {
+                elements.adminPasswordModal.classList.add('hidden');
+            }
+        }
+
+        // --- 渲染函数 ---
+        function renderSchedule() {
+            const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            let html = '';
+
+            days.forEach(day => {
+                const dayClasses = state.schedule
+                    .filter(c => c.day === day)
+                    .sort((a, b) => a.time.localeCompare(b.time));
+                
+                if (dayClasses.length === 0) return;
+
+                html += `
+                    <div class="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        <h3 class="text-teal-800 font-bold mb-3 flex items-center gap-2">
+                            <span class="w-1 h-4 bg-teal-500 rounded-full"></span> ${day}
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                `;
+
+                dayClasses.forEach(cls => {
+                    html += `
+                        <div class="bg-white p-4 rounded-2xl border border-white shadow-sm hover:shadow-md transition relative">
+                            <div class="text-[10px] font-bold text-teal-600 bg-teal-50 inline-block px-2 py-0.5 rounded-md mb-2">${cls.time}</div>
+                            <h4 class="font-bold text-gray-800 text-base">${cls.name}</h4>
+                            <div class="flex justify-between items-center mt-4">
+                                <div class="flex flex-col">
+                                    <span class="text-[10px] text-gray-400">导师: ${cls.instructor}</span>
+                                    <span class="text-xs font-bold text-teal-600 mt-0.5">已约 ${cls.bookedCount || 0}/${cls.capacity}</span>
+                                </div>
+                    `;
+
+                    // 管理员显示编辑/删除按钮
+                    if (state.role === 'admin') {
+                        html += `
+                            <div class="flex gap-2">
+                                <button class="edit-class-btn p-1.5 bg-gray-50 rounded-lg text-gray-400 hover:text-teal-500" data-id="${cls.id}">
+                                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button class="delete-class-btn p-1.5 bg-gray-50 rounded-lg text-gray-400 hover:text-red-500" data-id="${cls.id}">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+
+                    html += `
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+
+            elements.scheduleContainer.innerHTML = html;
+
+            // 绑定课程编辑/删除事件
+            document.querySelectorAll('.edit-class-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const classId = e.currentTarget.dataset.id;
+                    state.editingClass = state.schedule.find(c => c.id === classId);
+                    state.isClassModalOpen = true;
+                    updateUI();
+                });
+            });
+
+            document.querySelectorAll('.delete-class-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const classId = e.currentTarget.dataset.id;
+                    deleteClass(classId);
+                });
+            });
+        }
+
+        function renderBookingList() {
+            let html = '';
+
+            state.schedule.forEach(cls => {
+                const isFull = (cls.bookedCount || 0) >= cls.capacity;
+                html += `
+                    <div class="bg-white p-5 rounded-2xl border border-white flex items-center justify-between shadow-sm active:bg-gray-50 transition">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[10px] font-bold bg-teal-600 text-white px-2 py-0.5 rounded-full">${cls.day}</span>
+                                <span class="text-sm font-bold text-gray-700">${cls.time}</span>
+                            </div>
+                            <h3 class="font-bold text-gray-800 text-lg">${cls.name}</h3>
+                            <p class="text-xs text-gray-400 mt-1">剩余名额: <span class="${isFull ? 'text-red-400' : 'text-teal-600 font-bold'}">${cls.capacity - (cls.bookedCount || 0)}</span></p>
+                        </div>
+                        <button 
+                            class="book-class-btn px-6 py-2.5 rounded-xl font-bold transition shadow-md ${isFull ? 'bg-gray-100 text-gray-400' : 'bg-teal-600 text-white hover:bg-teal-700 active:scale-95'}"
+                            data-id="${cls.id}"
+                            ${isFull ? 'disabled' : ''}
+                        >
+                            ${isFull ? '已约满' : '立即预约'}
+                        </button>
+                    </div>
+                `;
+            });
+
+            elements.bookingList.innerHTML = html;
+
+            // 绑定预约按钮事件
+            document.querySelectorAll('.book-class-btn').forEach(btn => {
+                if (!btn.disabled) {
+                    btn.addEventListener('click', (e) => {
+                        const classId = e.currentTarget.dataset.id;
+                        state.selectedClassToBook = state.schedule.find(c => c.id === classId);
+                        state.isBookingModalOpen = true;
+                        updateUI();
+                    });
+                }
+            });
+        }
+
+        function renderRecordsList() {
+            // 过滤记录 - 确保所有学员都能看到课表，学员只能看到自己的预约记录，管理员能看到所有
+            let filteredBookings = [];
+            if (state.role === 'admin') {
+                filteredBookings = state.searchTerm 
+                    ? state.bookings.filter(b => b.studentName.includes(state.searchTerm))
+                    : state.bookings;
+            } else {
+                filteredBookings = state.searchTerm 
+                    ? state.bookings.filter(b => b.studentName.includes(state.searchTerm))
+                    : [];
+            }
+
+            let html = '';
+
+            if (filteredBookings.length > 0) {
+                filteredBookings.forEach(b => {
+                    const cls = state.schedule.find(s => s.id === b.classId);
+                    html += `
+                        <div class="bg-white p-4 rounded-2xl border-l-4 border-l-teal-500 shadow-sm flex justify-between items-center animate-in slide-in-from-right-4 duration-300">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-800">${cls?.name || '已失效课程'}</span>
+                                    <span class="text-[10px] bg-teal-50 text-teal-600 px-2 py-0.5 rounded font-bold">${cls?.day} ${cls?.time}</span>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-2">学员: <span class="text-teal-700 font-bold">${b.studentName}</span> ${state.role === 'admin' && b.phone ? `(${b.phone})` : ''}</p>
+                                <p class="text-[10px] text-gray-300 mt-1">提交时间: ${b.createdAt}</p>
+                            </div>
+                            <button class="cancel-booking-btn text-red-400 text-xs font-bold px-3 py-2 bg-red-50 rounded-xl hover:bg-red-100 transition" data-id="${b.id}">取消预约</button>
+                        </div>
+                    `;
+                });
+            } else {
+                // 空状态
+                if ((state.role === 'admin' && state.bookings.length === 0) || 
+                    (state.role === 'student' && state.searchTerm !== '')) {
+                    html += `
+                        <div class="text-center py-20 text-gray-300">
+                            <i data-lucide="clipboard-list" class="mx-auto mb-3 opacity-20" style="width: 48px; height: 48px;"></i>
+                            <p class="text-sm">没有找到相关记录</p>
+                        </div>
+                    `;
+                } else if (state.role === 'student' && state.searchTerm === '') {
+                    html += `
+                        <div class="text-center py-20 text-gray-300">
+                            <i data-lucide="user-plus" class="mx-auto mb-3 opacity-20" style="width: 48px; height: 48px;"></i>
+                            <p class="text-sm">请输入姓名查询您的预约</p>
+                        </div>
+                    `;
+                }
+            }
+
+            elements.recordsList.innerHTML = html;
+
+            // 绑定取消预约事件
+            document.querySelectorAll('.cancel-booking-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const bookingId = e.currentTarget.dataset.id;
+                    handleCancel(bookingId);
+                });
+            });
+        }
+
+        // --- 事件绑定函数 ---
+        function bindEvents() {
+            // 角色切换
+            elements.btnStudentRole.addEventListener('click', () => {
+                state.role = 'student';
+                updateUI();
+            });
+
+            // 新增：管理员角色切换需要密码验证
+            elements.btnAdminRole.addEventListener('click', () => {
+                state.isAdminPasswordModalOpen = true;
+                updateUI();
+            });
+
+            // 标签页切换
+            elements.navSchedule.addEventListener('click', () => {
+                state.activeTab = 'schedule';
+                updateUI();
+            });
+
+            elements.navBook.addEventListener('click', () => {
+                state.activeTab = 'book';
+                updateUI();
+            });
+
+            elements.navRecords.addEventListener('click', () => {
+                state.activeTab = 'records';
+                updateUI();
+            });
+
+            // 新增课程按钮
+            elements.btnAddClass.addEventListener('click', () => {
+                state.editingClass = null;
+                state.isClassModalOpen = true;
+                updateUI();
+            });
+
+            // 搜索框事件
+            elements.searchInput.addEventListener('input', (e) => {
+                state.searchTerm = e.target.value;
+                updateUI();
+            });
+
+            // 清除搜索
+            elements.clearSearch.addEventListener('click', () => {
+                state.searchTerm = '';
+                updateUI();
+            });
+
+            // 预约弹窗取消
+            elements.cancelBookingModal.addEventListener('click', () => {
+                state.isBookingModalOpen = false;
+                updateUI();
+            });
+
+            // 确认预约
+            elements.confirmBooking.addEventListener('click', () => {
+                const studentName = elements.stuNameInput.value.trim();
+                const phone = elements.stuPhoneInput.value.trim();
+                handleBook(studentName, phone);
+            });
+
+            // 课程弹窗取消
+            elements.cancelClassModal.addEventListener('click', () => {
+                state.isClassModalOpen = false;
+                updateUI();
+            });
+
+            // 保存课程
+            elements.saveClass.addEventListener('click', () => {
+                const data = {
+                    day: elements.admDaySelect.value,
+                    time: elements.admTimeInput.value.trim(),
+                    name: elements.admNameInput.value.trim(),
+                    capacity: parseInt(elements.admCapInput.value),
+                    instructor: '主理人'
+                };
+                saveClass(data);
+            });
+
+            // 新增：管理员密码弹窗事件
+            elements.cancelPasswordModal.addEventListener('click', () => {
+                state.isAdminPasswordModalOpen = false;
+                updateUI();
+            });
+
+            elements.confirmPassword.addEventListener('click', () => {
+                const inputPassword = elements.adminPasswordInput.value.trim();
+                if (inputPassword === ADMIN_PASSWORD) {
+                    // 密码正确，切换到管理员角色
+                    state.role = 'admin';
+                    state.isAdminPasswordModalOpen = false;
+                    updateUI();
+                } else {
+                    // 密码错误，显示错误提示
+                    elements.passwordError.classList.remove('hidden');
+                }
+            });
+
+            // 新增：密码输入框按回车验证
+            elements.adminPasswordInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    elements.confirmPassword.click();
+                }
+            });
+        }
+
+        // --- 业务逻辑函数 ---
+        function handleBook(studentName, phone) {
+            if (!studentName) {
+                alert("请输入姓名");
+                return;
+            }
+
+            if (!state.selectedClassToBook) {
+                alert("未选择课程");
+                return;
+            }
+
+            const newBooking = {
+                id: Date.now().toString(),
+                classId: state.selectedClassToBook.id,
+                studentName,
+                phone,
+                createdAt: new Date().toLocaleString()
+            };
+
+            // 更新预约记录
+            state.bookings = [newBooking, ...state.bookings];
+            
+            // 更新课程已约人数
+            state.schedule = state.schedule.map(c => 
+                c.id === state.selectedClassToBook.id 
+                    ? { ...c, bookedCount: (c.bookedCount || 0) + 1 } 
+                    : c
+            );
+
+            // 关闭弹窗，切换到记录页
+            state.isBookingModalOpen = false;
+            state.activeTab = 'records';
+            state.searchTerm = studentName; // 自动填入搜索框
+
+            updateUI();
+        }
+
+        function handleCancel(bookingId) {
+            if (!window.confirm("确定要取消预约吗？")) return;
+
+            // 找到要取消的预约
+            const bookingToCancel = state.bookings.find(b => b.id === bookingId);
+            if (!bookingToCancel) return;
+
+            // 移除预约记录
+            state.bookings = state.bookings.filter(b => b.id !== bookingId);
+            
+            // 减少课程已约人数
+            state.schedule = state.schedule.map(c => 
+                c.id === bookingToCancel.classId 
+                    ? { ...c, bookedCount: Math.max(0, (c.bookedCount || 1) - 1) } 
+                    : c
+            );
+
+            updateUI();
+        }
+
+        function saveClass(data) {
+            // 验证必填项
+            if (!data.time || !data.name || isNaN(data.capacity) || data.capacity <= 0) {
+                alert("请填写完整的课程信息");
+                return;
+            }
+
+            if (state.editingClass) {
+                // 编辑现有课程
+                state.schedule = state.schedule.map(c => 
+                    c.id === state.editingClass.id 
+                        ? { ...data, id: c.id, bookedCount: c.bookedCount } 
+                        : c
+                );
+            } else {
+                // 新增课程
+                const newClass = {
+                    ...data,
+                    id: Date.now().toString(),
+                    bookedCount: 0
+                };
+                state.schedule = [...state.schedule, newClass];
+            }
+
+            // 关闭弹窗
+            state.isClassModalOpen = false;
+            updateUI();
+        }
+
+        function deleteClass(classId) {
+            if (window.confirm("确定删除该课程吗？相关预约也将清除。")) {
+                // 删除课程
+                state.schedule = state.schedule.filter(c => c.id !== classId);
+                // 删除相关预约
+                state.bookings = state.bookings.filter(b => b.classId !== classId);
+                updateUI();
+            }
+        }
+
+        // --- 启动应用 ---
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
